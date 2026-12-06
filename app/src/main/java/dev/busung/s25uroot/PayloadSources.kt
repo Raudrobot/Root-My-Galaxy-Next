@@ -45,7 +45,7 @@ data class PayloadSource(
          * default: a source list already saved on the device is what a run reads, and this changes
          * only what a device with no list yet starts from.
          */
-        const val DEFAULT_REPOSITORY = "rushiranpise/Root-My-Galaxy-Payloads"
+        const val DEFAULT_REPOSITORY = "Raudrobot/Root-My-Galaxy-Payloads"
         const val DEFAULT_BRANCH = "main"
 
         /**
@@ -58,7 +58,7 @@ data class PayloadSource(
          * Reading one keeps the path and re-points it at the source that was actually read, so nothing
          * is ever fetched from here.
          */
-        const val LEGACY_REPOSITORY = "BuSung-dev/Root-My-Galaxy-Payloads"
+        const val LEGACY_REPOSITORY = "Raudrobot/Root-My-Galaxy-Payloads"
         const val LEGACY_BRANCH = "main"
 
         val COMMIT_PATTERN = Regex("^[0-9a-f]{40}$")
