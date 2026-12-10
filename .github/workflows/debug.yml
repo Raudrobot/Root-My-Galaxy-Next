@@ -1,0 +1,101 @@
+name: Debug Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Pre-release tag name"
+        required: true
+        default: "debug-latest"
+      gradle_task:
+        description: "Gradle task to run"
+        required: true
+        default: "assembleDebug"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Release Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-37.0 build-tools;36.0.0 cmake;3.22.1"
+          accept-android-sdk-licenses: true
+
+      - name: Setup NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew "${{ inputs.gradle_task }}"
+
+      - name: Create or update GitHub pre-release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          # Collect build outputs (APKs, AABs, or shared libraries if building native)
+          mkdir -p release-assets
+          find . -type f \( -name "*.apk" -o -name "*.aab" -o -name "*.so" \) ! -path "./release-assets/*" -exec cp -t release-assets/ {} +
+
+          git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}" 2>/dev/null || true
+          git tag -f "${TAG}"
+          git push --force origin "refs/tags/${TAG}"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release edit "${TAG}" --prerelease --notes "Updated pre-release from commit ${GITHUB_SHA}"
+            if [ -n "$(ls -A release-assets)" ]; then
+              gh release upload "${TAG}" release-assets/* --clobber
+            fi
+          else
+            if [ -n "$(ls -A release-assets)" ]; then
+              gh release create "${TAG}" release-assets/* \
+                --prerelease \
+                --title "${TAG}" \
+                --notes "Pre-release from commit ${GITHUB_SHA}"
+            else
+              gh release create "${TAG}" \
+                --prerelease \
+                --title "${TAG}" \
+                --notes "Pre-release from commit ${GITHUB_SHA}"
+            fi
+          fi
+          
