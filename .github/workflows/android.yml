@@ -3,8 +3,6 @@ name: Android CI
 on:
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
 
 jobs:
   build:
@@ -24,3 +22,11 @@ jobs:
       run: chmod +x gradlew
     - name: assembleDebug with Gradle
       run: ./gradlew assembleDebug
+
+    - name: Upload debug APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: debug-apk
+        path: '**/build/outputs/apk/debug/*.apk'
+        if-no-files-found: error
+        
