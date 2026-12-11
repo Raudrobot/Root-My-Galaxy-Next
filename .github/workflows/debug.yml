@@ -72,9 +72,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Collect build outputs (APKs, AABs, or shared libraries if building native)
+          # Collect only final build outputs (APKs/AABs) to avoid duplicate intermediate files
           mkdir -p release-assets
-          find . -type f \( -name "*.apk" -o -name "*.aab" -o -name "*.so" \) ! -path "./release-assets/*" -exec cp -t release-assets/ {} +
+          if [ -d "./app/build/outputs" ]; then
+            find ./app/build/outputs -type f \( -name "*.apk" -o -name "*.aab" \) -exec cp -t release-assets/ {} +
+          fi
 
           git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}" 2>/dev/null || true
           git tag -f "${TAG}"
@@ -98,4 +100,3 @@ jobs:
                 --notes "Pre-release from commit ${GITHUB_SHA}"
             fi
           fi
-          
