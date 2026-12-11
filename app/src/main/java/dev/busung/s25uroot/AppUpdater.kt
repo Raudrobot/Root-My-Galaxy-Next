@@ -25,7 +25,6 @@ data class UpdateInfo(
 const val ROOT_MY_GALAXY_URL = "https://github.com/Raudrobot/Root-My-Galaxy-Next"
 
 object AppUpdater {
-
     private const val GITHUB_API = "https://api.github.com/repos/Raudrobot/Root-My-Galaxy-Next"
     private const val RELEASES_PAGE = "$ROOT_MY_GALAXY_URL/releases/latest"
 
@@ -69,7 +68,6 @@ object AppUpdater {
 
                     val tag = releaseJson.optString("tag_name").trim()
                     if (tag.isBlank()) return@withContext null
-
                     var apkUrl: String? = null
                     var sha256: String? = null
                     releaseJson.optJSONArray("assets")?.let { assets ->
@@ -102,14 +100,45 @@ object AppUpdater {
             }
         }
 
-    fun isUpdateAvailable(latestVersion: String, currentVersion: String): Boolean {
-        if (latestVersion.isEmpty()) return false
-        val latest = versionBase(latestVersion)
+    fun getInstalledApkSha256(context: Context): String? {
+        return try {
+            val sourcePath = context.applicationInfo?.sourceDir ?: return null
+            val apkFile = File(sourcePath)
+            if (!apkFile.exists() || apkFile.length() == 0L) return null
+            val digest = MessageDigest.getInstance("SHA-256")
+            apkFile.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun isUpdateAvailable(
+        context: Context,
+        update: UpdateInfo,
+        currentVersion: String = BuildConfig.VERSION_NAME,
+    ): Boolean {
+        if (update.versionName.isEmpty()) return false
+
+        val normalizedRemoteSha = update.sha256?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        if (normalizedRemoteSha != null) {
+            val installedSha = getInstalledApkSha256(context)
+            if (installedSha != null) {
+                return !installedSha.equals(normalizedRemoteSha, ignoreCase = true)
+            }
+        }
+
+        val latest = versionBase(update.versionName)
         val current = versionBase(currentVersion)
         if (latest == null || current == null) {
-            // Rolling pre-release tags like "debug-latest" won't change string value once installed.
-            // If currentVersion embeds the tag or commit sha, check if it already matches.
-            return !currentVersion.contains(latestVersion)
+            return !currentVersion.contains(update.versionName)
         }
         return compareVersions(latest, current) > 0
     }

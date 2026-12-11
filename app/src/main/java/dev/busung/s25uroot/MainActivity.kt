@@ -1118,10 +1118,16 @@ private fun RootApp(
             updateStatus = UpdateStatus.Checking
             scope.launch {
                 val info = AppUpdater.fetchLatestRelease()
+                val hasUpdate = if (info != null) {
+                    withContext(Dispatchers.IO) {
+                        AppUpdater.isUpdateAvailable(context, info, BuildConfig.VERSION_NAME)
+                    }
+                } else {
+                    false
+                }
                 updateStatus = when {
                     info == null -> UpdateStatus.Failed
-                    AppUpdater.isUpdateAvailable(info.versionName, BuildConfig.VERSION_NAME) ->
-                        UpdateStatus.Available(info)
+                    hasUpdate -> UpdateStatus.Available(info)
                     else -> UpdateStatus.UpToDate
                 }
             }
