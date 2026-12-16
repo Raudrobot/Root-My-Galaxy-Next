@@ -71,8 +71,8 @@ enum class KernelSuFlavor(
         label = "KernelSU",
         managerPackage = "me.weishu.kernelsu",
         repository = "tiann/KernelSU",
-        defaultManagerVersion = "3.3.1",
-        defaultManagerAsset = "KernelSU_v3.3.1_32680-release.apk",
+        defaultManagerVersion = "3.2.5",
+        defaultManagerAsset = "KernelSU_v3.2.5_32525-release.apk",
         summaryRes = R.string.flavor_kernelsu_summary,
     ),
     KernelSuNext(
